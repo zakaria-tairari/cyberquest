@@ -1,0 +1,4 @@
+node_modules/
+data/player.json
+.env
+*.log

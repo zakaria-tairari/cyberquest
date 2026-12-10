@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberQuest AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020810;
+    --bg2: #050f1e;
+    --bg3: #081525;
+    --panel: #0a1a2e;
+    --panel2: #0d2040;
+    --border: #0d3a5c;
+    --border2: #1a5a8a;
+    --accent: #00d4ff;
+    --accent2: #00ff88;
+    --accent3: #ff6b35;
+    --accent4: #a855f7;
+    --text: #c8e8ff;
+    --text2: #7ab3d4;
+    --text3: #3d6a8a;
+    --danger: #ff4444;
+    --warn: #ffaa00;
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+    --glow2: 0 0 20px rgba(0,255,136,0.3);
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', monospace;
+    --font-body: 'Rajdhani', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events:none; z-index:1000;
+  }
+
+  /* Grid background */
+  body::after {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+
+  #app { position:relative; z-index:1; }
+
+  /* ── SCREENS ── */
+  .screen { display:none; min-height:100vh; }
+  .screen.active { display:flex; }
+
+  /* ── BOOT / ONBOARDING ── */
+  #screen-boot {
+    flex-direction:column; align-items:center; justify-content:center;
+    padding: 40px 20px;
+  }
+
+  .logo-wrap {
+    text-align:center; margin-bottom:50px;
+    animation: fadeInDown 0.8s ease;
+  }
+
+  .logo-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: 0 0 30px rgba(0,212,255,0.6), 0 0 60px rgba(0,212,255,0.2);
+    letter-spacing: 6px;
+  }
+
+  .logo-sub {
+    font-family: var(--font-mono);
+    color: var(--text3);
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    margin-top:8px;
+  }
+
+  .boot-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 40px;
+    width: 100%;
+    max-width: 500px;
+    position:relative;
+    animation: fadeInUp 0.8s ease 0.3s both;
+  }
+
+  .boot-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .boot-step { display:none; }
+  .boot-step.active { display:block; }
+
+  .step-label {
+    font-family: var(--font-mono);
+    color: var(--accent2);
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    margin-bottom:20px;
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    color: var(--accent);
+    margin-bottom: 20px;
+    letter-spacing:2px;
+  }
+
+  .input-group { margin-bottom:20px; }
+  .input-group label {
+    display:block;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text3);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  input[type=text], input[type=email], input[type=password], textarea, select {
+    width:100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    padding: 10px 14px;
+    outline:none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  textarea { resize:vertical; min-height:120px; line-height:1.6; }
+
+  select option { background: var(--panel2); }
+
+  .tracks-grid {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:10px; margin-bottom:20px;
+  }
+
+  .track-card {
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 12px;
+    cursor:pointer;
+    transition: all 0.2s;
+    text-align:center;
+  }
+
+  .track-card:hover, .track-card.selected {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.06);
+    box-shadow: var(--glow);
+  }
+
+  .track-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .track-name {
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    letter-spacing:1px;
+    color: var(--accent);
+  }
+  .track-desc { font-size:0.8rem; color:var(--text2); margin-top:4px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display:inline-flex; align-items:center; gap:8px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    padding: 12px 24px;
+    border: 1px solid;
+    border-radius: 2px;
+    cursor:pointer;
+    transition: all 0.2s;
+    text-transform:uppercase;
+    background:transparent;
+  }
+
+  .btn-primary {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-primary:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: var(--glow);
+  }
+
+  .btn-success {
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+  .btn-success:hover { background:rgba(0,255,136,0.1); box-shadow:var(--glow2); }
+
+  .btn-danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn-danger:hover { background:rgba(255,68,68,0.1); }
+
+  .btn-ghost {
+    border-color: var(--border);
+    color: var(--text2);
+    font-size: 0.7rem;
+  }
+  .btn-ghost:hover { border-color:var(--text2); }
+
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .btn-full { width:100%; justify-content:center; }
+
+  /* ── MAIN LAYOUT ── */
+  #screen-main {
+    flex-direction:column;
+    padding-bottom: 40px;
+  }
+
+  .topbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position:sticky; top:0; z-index:100;
+  }
+
+  .topbar-logo {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 3px;
+  }
+
+  .player-stats {
+    display:flex; align-items:center; gap:20px;
+  }
+
+  .stat-chip {
+    display:flex; align-items:center; gap:6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .stat-label { color: var(--text3); }
+  .stat-val { color: var(--accent2); font-weight:bold; }
+
+  .xp-bar-wrap {
+    width: 120px;
+    height: 6px;
+    background: var(--bg3);
+    border-radius:3px;
+    overflow:hidden;
+    border: 1px solid var(--border);
+  }
+
+  .xp-bar {
+    height:100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius:3px;
+    transition: width 0.5s ease;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main-grid {
+    display:grid;
+    grid-template-columns: 260px 1fr 300px;
+    gap: 0;
+    flex:1;
+    min-height: calc(100vh - 60px);
+  }
+
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 220px 1fr; }
+    .sidebar-right { display:none; }
+  }
+
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sidebar-left { display:none; }
+    .topbar { align-items:flex-start; flex-direction:column; gap:10px; padding:12px 16px; }
+    .player-stats { width:100%; gap:8px 12px; flex-wrap:wrap; }
+    .player-stats .xp-bar-wrap { width:70px; }
+  }
+
+  /* ── LEFT SIDEBAR ── */
+  .sidebar-left {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    position:sticky; top:60px;
+    height:calc(100vh - 60px);
+    overflow-y:auto;
+  }
+
+  .sidebar-section { padding: 0 16px 20px; }
+  .sidebar-title {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text3);
+    letter-spacing: 3px;
+    padding: 8px 16px;
+    margin-bottom:8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 14px;
+    border-radius: 2px;
+    cursor:pointer;
+    transition: all 0.15s;
+    font-size: 0.9rem;
+    color: var(--text2);
+    border: 1px solid transparent;
+    margin-bottom:2px;
+  }
+
+  .nav-item:hover { background: rgba(0,212,255,0.06); color:var(--accent); }
+  .nav-item.active { background: rgba(0,212,255,0.1); color:var(--accent); border-color:var(--border); }
+  .nav-item .nav-icon { width:20px; text-align:center; }
+
+  .level-map {
+    display:flex; flex-direction:column; gap:4px;
+    padding: 0 16px;
+  }
+
+  .level-pip {
+    display:flex; align-items:center; gap:8px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text3);
+    padding: 4px 0;
+    cursor:default;
+  }
+
+  .level-pip.done { color: var(--accent2); }
+  .level-pip.current { color: var(--accent); font-weight:bold; }
+  .pip-dot { width:8px; height:8px; border-radius:50%; background:var(--border); flex-shrink:0; }
+  .level-pip.done .pip-dot { background:var(--accent2); }
+  .level-pip.current .pip-dot { background:var(--accent); box-shadow:0 0 6px var(--accent); animation:pulse 1.5s infinite; }
+
+  @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.5; } }
+
+  /* ── CENTER PANEL ── */
+  .center-panel {
+    padding: 30px;
+    overflow-y:auto;
+    max-height: calc(100vh - 60px);
+  }
+
+  .view { display:none; }
+  .view.active { display:block; }
+
+  /* Mission display */
+  .mission-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px;
+    margin-bottom: 20px;
+    position:relative;
+    animation: fadeInUp 0.4s ease;
+  }
+
+  .mission-card::before {
+    content:'';
+    position:absolute; top:0; left:0; bottom:0; width:3px;
+    background: linear-gradient(180deg, var(--accent), var(--accent4));
+    border-radius:4px 0 0 4px;
+  }
+
+  .mission-card.boss::before { background: linear-gradient(180deg, var(--accent3), var(--danger)); }
+
+  .mission-type-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    padding: 4px 10px;
+    border-radius:2px;
+    margin-bottom:14px;
+  }
+
+  .badge-standard { background:rgba(0,212,255,0.1); color:var(--accent); border:1px solid rgba(0,212,255,0.3); }
+  .badge-boss { background:rgba(255,107,53,0.1); color:var(--accent3); border:1px solid rgba(255,107,53,0.3); }
+  .badge-reinforcement { background:rgba(255,170,0,0.1); color:var(--warn); border:1px solid rgba(255,170,0,0.3); }
+  .badge-mastery { background:rgba(168,85,247,0.1); color:var(--accent4); border:1px solid rgba(168,85,247,0.3); }
+
+  .mission-content {
+    line-height:1.8;
+    font-size:1rem;
+  }
+
+  .mission-content h2 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin: 16px 0 8px;
+    letter-spacing:2px;
+  }
+
+  .mission-content h3 {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent2);
+    margin: 14px 0 6px;
+    letter-spacing:2px;
+  }
+
+  .mission-content ul, .mission-content ol {
+    padding-left: 20px;
+    color: var(--text2);
+    margin-bottom:10px;
+  }
+
+  .mission-content li { margin-bottom:4px; }
+
+  .mission-content strong {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size:0.9em;
+  }
+
+  .mission-content p { color:var(--text2); margin-bottom:10px; }
+
+  .mission-content code {
+    background: var(--bg3);
+    color: var(--accent2);
+    padding: 2px 6px;
+    border-radius:2px;
+    font-family: var(--font-mono);
+    font-size:0.85em;
+  }
+
+  /* Validation area */
+  .validation-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius:4px;
+    padding:24px;
+    margin-bottom:20px;
+  }
+
+  .validation-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent4);
+    letter-spacing:3px;
+    margin-bottom:14px;
+  }
+  .quiz-question-card { background:var(--bg3); border:1px solid var(--border); border-radius:3px; padding:16px; margin:12px 0; }
+  .quiz-question-title { color:var(--text); font-weight:700; margin-bottom:12px; line-height:1.5; }
+  .quiz-option { display:flex; align-items:flex-start; gap:10px; padding:9px 10px; margin:5px 0; border:1px solid transparent; border-radius:3px; color:var(--text2); cursor:pointer; }
+  .quiz-option:hover { border-color:var(--border2); background:rgba(0,212,255,0.04); }
+  .quiz-option:has(input:checked) { border-color:var(--accent); background:rgba(0,212,255,0.08); color:var(--text); }
+  .quiz-option input { margin-top:4px; accent-color:var(--accent); }
+  .quiz-notes { min-height:72px; margin-top:12px; }
+
+  .result-card {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius:4px;
+    padding:20px;
+    margin-bottom:16px;
+    animation: fadeInUp 0.4s ease;
+  }
+
+  .result-pass { border-color: var(--accent2); }
+  .result-fail { border-color: var(--danger); }
+  .result-partial { border-color: var(--warn); }
+
+  .xp-award {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight:900;
+    margin: 10px 0;
+    animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  .xp-award.pass { color: var(--accent2); text-shadow:var(--glow2); }
+  .xp-award.fail { color: var(--danger); }
+  .xp-award.partial { color: var(--warn); }
+
+  /* Empty states */
+  .empty-state {
+    text-align:center; padding:60px 20px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+  }
+
+  .empty-state .big-icon { font-size:3rem; margin-bottom:16px; opacity:0.5; }
+  .empty-state p { font-size:0.8rem; line-height:1.8; }
+
+  /* ── RIGHT SIDEBAR — MENTOR CHAT ── */
+  .sidebar-right {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display:flex; flex-direction:column;
+    position:sticky; top:60px;
+    height:calc(100vh - 60px);
+  }
+
+  .chat-header {
+    padding:16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    letter-spacing:2px;
+    color: var(--accent4);
+    display:flex; align-items:center; gap:8px;
+  }
+
+  .chat-dot { width:8px; height:8px; border-radius:50%; background:var(--accent2); animation:pulse 2s infinite; }
+
+  .chat-messages {
+    flex:1; overflow-y:auto;
+    padding:16px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+
+  .chat-msg {
+    padding: 10px 12px;
+    border-radius:3px;
+    font-size:0.85rem;
+    line-height:1.6;
+    animation: fadeInUp 0.3s ease;
+    max-width:100%;
+  }
+
+  .chat-msg.ai {
+    background: rgba(168,85,247,0.08);
+    border: 1px solid rgba(168,85,247,0.2);
+    color: var(--text);
+    border-radius: 3px 12px 12px 3px;
+  }
+
+  .chat-msg.ai h2, .chat-msg.ai h3 {
+    font-family: var(--font-display);
+    color: var(--accent4);
+    line-height: 1.4;
+    margin: 8px 0 5px;
+  }
+  .chat-msg.ai h2 { font-size: 0.82rem; }
+  .chat-msg.ai h3 { font-size: 0.74rem; }
+  .chat-msg.ai p { margin: 5px 0; }
+  .chat-msg.ai ul, .chat-msg.ai ol { padding-left: 20px; margin: 5px 0; }
+  .chat-msg.ai li { margin: 3px 0; }
+  .chat-msg.ai code { background: var(--bg3); color: var(--accent2); padding: 1px 4px; border-radius: 2px; font-family: var(--font-mono); font-size: 0.9em; }
+
+  .chat-msg.user {
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.15);
+    color: var(--text2);
+    border-radius: 12px 3px 3px 12px;
+    align-self:flex-end;
+  }
+
+  .chat-msg.system {
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.1);
+    color: var(--text3);
+    font-family: var(--font-mono);
+    font-size:0.72rem;
+    letter-spacing:1px;
+  }
+
+  .mentor-name {
+    font-family: var(--font-mono);
+    font-size:0.65rem;
+    color: var(--accent4);
+    letter-spacing:2px;
+    margin-bottom:4px;
+  }
+
+  .chat-input-wrap {
+    padding:12px;
+    border-top: 1px solid var(--border);
+    display:flex; gap:8px;
+  }
+
+  .chat-input-wrap input {
+    flex:1;
+    font-size:0.85rem;
+    padding: 8px 12px;
+  }
+
+  .chat-send {
+    background: rgba(168,85,247,0.15);
+    border: 1px solid rgba(168,85,247,0.4);
+    color: var(--accent4);
+    padding: 8px 14px;
+    border-radius:2px;
+    cursor:pointer;
+    font-family: var(--font-mono);
+    font-size:0.8rem;
+    transition: all 0.2s;
+  }
+  .chat-send:hover { background:rgba(168,85,247,0.3); }
+
+  /* ── PROGRESS / LOG VIEW ── */
+  .stats-grid {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));
+    gap:14px; margin-bottom:28px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius:3px;
+    padding: 20px 16px;
+    text-align:center;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-number {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight:900;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+
+  .stat-desc { font-size:0.8rem; color:var(--text3); margin-top:4px; font-family:var(--font-mono); letter-spacing:1px; }
+
+  .log-list { display:flex; flex-direction:column; gap:6px; }
+
+  .log-item {
+    display:flex; align-items:center; gap:12px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius:2px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .log-icon { width:20px; text-align:center; flex-shrink:0; }
+  .log-text { color:var(--text2); flex:1; }
+  .log-time { color:var(--text3); }
+
+  /* ── LOADING SPINNER ── */
+  .loading-wrap {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: 60px;
+    gap:20px;
+  }
+
+  .spinner {
+    width:40px; height:40px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius:50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .loading-text {
+    font-family: var(--font-mono);
+    font-size:0.75rem;
+    color: var(--text3);
+    letter-spacing:2px;
+    animation: blink 1s infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeInDown {
+    from { opacity:0; transform:translateY(-20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  @keyframes popIn {
+    from { opacity:0; transform:scale(0.5); }
+    to { opacity:1; transform:scale(1); }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width:4px; height:4px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+  /* ── MISC ── */
+  .sep { height:1px; background:var(--border); margin:16px 0; }
+  .tag { display:inline-block; padding:2px 8px; background:rgba(0,212,255,0.08); border:1px solid rgba(0,212,255,0.2); border-radius:2px; font-family:var(--font-mono); font-size:0.65rem; color:var(--accent); letter-spacing:1px; margin:2px; }
+  .section-header { font-family:var(--font-display); font-size:0.8rem; letter-spacing:3px; color:var(--accent); margin-bottom:16px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+
+  .error-msg {
+    background:rgba(255,68,68,0.1);
+    border:1px solid rgba(255,68,68,0.3);
+    color:var(--danger);
+    padding:12px 16px;
+    border-radius:3px;
+    font-family:var(--font-mono);
+    font-size:0.8rem;
+    margin-bottom:16px;
+  }
+
+  .levelup-toast {
+    position:fixed; bottom:30px; right:30px;
+    background: var(--panel2);
+    border: 1px solid var(--accent2);
+    box-shadow: var(--glow2);
+    border-radius:4px;
+    padding:20px 24px;
+    animation: slideInRight 0.5s ease, fadeOut 0.5s ease 3.5s forwards;
+    z-index: 999;
+  }
+
+  .levelup-toast .lt-title {
+    font-family:var(--font-display);
+    font-size:0.7rem;
+    color:var(--accent2);
+    letter-spacing:3px;
+  }
+
+  .levelup-toast .lt-level {
+    font-family:var(--font-display);
+    font-size:2.5rem;
+    font-weight:900;
+    color:var(--accent2);
+    text-shadow:var(--glow2);
+  }
+
+  @keyframes slideInRight {
+    from { opacity:0; transform:translateX(60px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+  @keyframes fadeOut {
+    to { opacity:0; transform:translateY(10px); }
+  }
+
+  .action-bar {
+    display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══ BOOT SCREEN ═══ -->
+  <div id="screen-boot" class="screen active">
+    <div class="logo-wrap">
+      <div class="logo-title">⚔ CYBERQUEST AI</div>
+      <div class="logo-sub">// RPG CYBERSECURITY TRAINING ENGINE v1.0 //</div>
+    </div>
+
+    <div class="boot-card">
+      <div id="boot-auth" class="boot-step active">
+        <div class="step-label">// ACCOUNT ACCESS</div>
+        <h2 id="auth-title">CREATE ACCOUNT</h2>
+        <div class="input-group"><label>EMAIL</label><input type="email" id="auth-email" autocomplete="email" maxlength="254" placeholder="you@example.com"></div>
+        <div class="input-group"><label>PASSWORD (8+ CHARACTERS)</label><input type="password" id="auth-password" autocomplete="new-password" minlength="8" placeholder="Choose a password"></div>
+        <div id="auth-error" class="error-msg" style="display:none;color:var(--danger);font-family:var(--font-mono);margin-bottom:12px"></div>
+        <button class="btn btn-success btn-full" id="auth-submit" onclick="submitAuth()">CREATE ACCOUNT</button>
+        <button class="btn btn-ghost btn-full" id="auth-toggle" onclick="toggleAuthMode()" style="margin-top:10px">I ALREADY HAVE AN ACCOUNT</button>
+      </div>
+      <!-- Step 1: Name -->
+      <div id="boot-step-1" class="boot-step">
+        <div class="step-label">// STEP 01 OF 02 — IDENTITY</div>
+        <h2>INITIALIZE OPERATIVE</h2>
+        <div class="input-group">
+          <label>OPERATIVE CALLSIGN</label>
+          <input type="text" id="input-name" placeholder="Enter your name..." maxlength="30">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="bootStep2()">▶ CONTINUE</button>
+      </div>
+
+      <!-- Step 2: Track -->
+      <div id="boot-step-2" class="boot-step">
+        <div class="step-label">// STEP 02 OF 02 — MISSION PATH</div>
+        <h2>SELECT TRACK</h2>
+        <div class="tracks-grid">
+          <div class="track-card" onclick="selectTrack(this,'Ethical Hacking & Penetration Testing')">
+            <div class="track-icon">🗡️</div>
+            <div class="track-name">PENTEST</div>
+            <div class="track-desc">Ethical hacking & exploitation</div>
+          </div>
+          <div class="track-card" onclick="selectTrack(this,'Network Security & Defense')">
+            <div class="track-icon">🛡️</div>
+            <div class="track-name">DEFENSE</div>
+            <div class="track-desc">Network security & SOC</div>
+          </div>
+          <div class="track-card" onclick="selectTrack(this,'Web Application Security')">
+            <div class="track-icon">🌐</div>
+            <div class="track-name">WEB SEC</div>
+            <div class="track-desc">OWASP, bug bounty, AppSec</div>
+          </div>
+          <div class="track-card" onclick="selectTrack(this,'Digital Forensics & Incident Response')">
+            <div class="track-icon">🔍</div>
+            <div class="track-name">DFIR</div>
+            <div class="track-desc">Forensics & IR</div>
+          </div>
+          <div class="track-card" onclick="selectTrack(this,'Malware Analysis & Reverse Engineering')">
+            <div class="track-icon">🦠</div>
+            <div class="track-name">MALWARE</div>
+            <div class="track-desc">RE & malware analysis</div>
+          </div>
+          <div class="track-card" onclick="selectTrack(this,'Cloud Security')">
+            <div class="track-icon">☁️</div>
+            <div class="track-name">CLOUD SEC</div>
+            <div class="track-desc">AWS, Azure, GCP security</div>
+          </div>
+        </div>
+        <div id="track-error" class="error-msg" style="display:none">Select a track to continue</div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-ghost" onclick="bootStep1()">← BACK</button>
+          <button class="btn btn-success" onclick="createPlayer()" style="flex:1">⚡ BEGIN QUEST</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN SCREEN ═══ -->
+  <div id="screen-main" class="screen">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-logo">⚔ CYBERQUEST AI</div>
+      <div class="player-stats" id="topbar-stats">
+        <div class="stat-chip">
+          <span class="stat-label">OPERATIVE:</span>
+          <span class="stat-val" id="stat-name">—</span>
+        </div>
+        <button class="btn btn-ghost" onclick="logout()" style="padding:7px 10px">LOG OUT</button>
+        <div class="stat-chip">
+          <span class="stat-label">LVL</span>
+          <span class="stat-val" id="stat-level">1</span>
+        </div>
+        <div class="stat-chip">
+          <div class="xp-bar-wrap">
+            <div class="xp-bar" id="stat-xpbar" style="width:0%"></div>
+          </div>
+          <span class="stat-val" id="stat-xp">0 XP</span>
+        </div>
+        <div class="stat-chip">
+          <label class="stat-label" for="track-switch">TRACK:</label>
+          <select id="track-switch" aria-label="Switch learning track" onchange="changeTrack(this.value)" style="width:auto;max-width:160px;padding:7px 8px;font-size:0.72rem">
+            <option value="Ethical Hacking &amp; Penetration Testing">PENTEST</option>
+            <option value="Network Security &amp; Defense">DEFENSE</option>
+            <option value="Web Application Security">WEB SEC</option>
+            <option value="Digital Forensics &amp; Incident Response">DFIR</option>
+            <option value="Malware Analysis &amp; Reverse Engineering">MALWARE</option>
+            <option value="Cloud Security">CLOUD SEC</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+
+      <!-- Left Sidebar -->
+      <div class="sidebar-left">
+        <div class="sidebar-title">// NAVIGATION</div>
+        <div style="padding:0 8px">
+          <div class="nav-item active" onclick="showView('mission')" id="nav-mission">
+            <span class="nav-icon">🎯</span> MISSION
+          </div>
+          <div class="nav-item" onclick="showView('progress')" id="nav-progress">
+            <span class="nav-icon">📊</span> PROGRESS
+          </div>
+          <div class="nav-item" onclick="showView('log')" id="nav-log">
+            <span class="nav-icon">📜</span> MISSION LOG
+          </div>
+        </div>
+
+        <div class="sidebar-title" style="margin-top:16px">// LEVEL MAP</div>
+        <div class="level-map" id="level-map"></div>
+
+        <div style="padding:16px 16px 0; margin-top:auto;">
+          <div class="sep"></div>
+          <button class="btn btn-ghost btn-full" onclick="confirmReset()" style="font-size:0.65rem">↺ RESET GAME</button>
+        </div>
+      </div>
+
+      <!-- Center Panel -->
+      <div class="center-panel">
+
+        <!-- Mission View -->
+        <div id="view-mission" class="view active">
+          <div class="section-header">ACTIVE MISSION</div>
+
+          <!-- No mission yet -->
+          <div id="mission-empty" class="empty-state">
+            <div class="big-icon">🎯</div>
+            <p>NO ACTIVE MISSION<br><br>Generate your next mission to begin.<br>Complete missions to earn XP and level up.</p>
+            <br>
+            <button class="btn btn-primary" onclick="generateMission()">⚡ GENERATE MISSION</button>
+          </div>
+
+          <!-- Loading state -->
+          <div id="mission-loading" class="loading-wrap" style="display:none">
+            <div class="spinner"></div>
+            <div class="loading-text">GENERATING MISSION...</div>
+          </div>
+
+          <!-- Mission content -->
+          <div id="mission-display" style="display:none">
+            <div class="mission-card" id="mission-card">
+              <div id="mission-badge" class="mission-type-badge badge-standard">🎯 STANDARD MISSION</div>
+              <div id="mission-content" class="mission-content"></div>
+            </div>
+
+            <div id="validation-area" class="validation-wrap" style="display:none">
+              <div class="validation-label">// MISSION VALIDATION — 10 QUESTIONS</div>
+              <p style="color:var(--text2);font-size:0.9rem;margin-bottom:14px">Choose one answer for each question. The quiz checks the objective, concepts, practical tasks, and success criteria of this mission.</p>
+              <div id="quiz-progress" class="step-label">0 / 10 ANSWERED</div>
+              <div id="quiz-questions"></div>
+              <label for="reinforcement-notes" style="display:block;color:var(--text3);font-family:var(--font-mono);font-size:0.7rem;letter-spacing:1px;margin-top:16px">WHAT ARE YOU STILL STRUGGLING WITH? (OPTIONAL)</label>
+              <textarea id="reinforcement-notes" class="quiz-notes" placeholder="Mention a question or concept you want help with..."></textarea>
+              <div class="action-bar">
+                <button class="btn btn-success" onclick="submitMission()">✔ SUBMIT QUIZ</button>
+                <button class="btn btn-ghost" onclick="requestReinforcement()">🔁 TOO HARD — REINFORCE</button>
+              </div>
+            </div>
+
+            <!-- Result display -->
+            <div id="result-display" style="display:none">
+              <div class="result-card" id="result-card">
+                <div id="result-content" class="mission-content"></div>
+                <div id="xp-display" class="xp-award pass"></div>
+              </div>
+              <div class="action-bar">
+                <button class="btn btn-primary" onclick="generateMission()">▶ NEXT MISSION</button>
+                <button class="btn btn-ghost" onclick="generateMastery()">🧠 MASTERY QUIZ</button>
+              </div>
+            </div>
+
+            <!-- Validation loading -->
+            <div id="validate-loading" class="loading-wrap" style="display:none">
+              <div class="spinner"></div>
+              <div class="loading-text">ANALYZING SUBMISSION...</div>
+            </div>
+
+            <div id="mission-actions" class="action-bar">
+              <button class="btn btn-success" onclick="showValidation()">✔ START 10-QUESTION QUIZ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress View -->
+        <div id="view-progress" class="view">
+          <div class="section-header">OPERATIVE DOSSIER</div>
+          <div class="stats-grid" id="stats-grid"></div>
+          <div class="section-header">COMPLETED MISSIONS</div>
+          <div id="completed-list"></div>
+        </div>
+
+        <!-- Log View -->
+        <div id="view-log" class="view">
+          <div class="section-header">MISSION LOG</div>
+          <div class="log-list" id="log-list"></div>
+        </div>
+
+      </div>
+
+      <!-- Right Sidebar — Mentor Chat -->
+      <div class="sidebar-right">
+        <div class="chat-header">
+          <div class="chat-dot"></div>
+          AI MENTOR // ONLINE
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg ai">
+            <div class="mentor-name">CYBERQUEST AI</div>
+            Operative. I'm your mission guide — not your teacher. I'll clarify objectives, push you to think, and validate your progress. Research is your responsibility. Begin when ready.
+          </div>
+        </div>
+        <div class="chat-input-wrap">
+          <input type="text" id="chat-input" placeholder="Ask the mentor..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send" onclick="sendChat()">▶</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let player = null;
+let currentMissionText = '';
+let chatHistory = [];
+let selectedTrack = '';
+let authMode = 'register';
+let activeValidationQuiz = null;
+
+async function readApiResponse(response) {
+  const body = await response.text();
+  let data;
+  try { data = JSON.parse(body); }
+  catch {
+    const isHtml = /<!doctype html|<html/i.test(body);
+    throw new Error(isHtml
+      ? `The server returned an HTML page (HTTP ${response.status}) instead of an API response. Restart CyberQuest with the updated server and open the URL it prints.`
+      : `The server returned an unreadable response (HTTP ${response.status}).`);
+  }
+  if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
+  return data;
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    const hres = await fetch("/api/health");
+    const hdata = await hres.json();
+    if (!hdata.status.running) {
+      showProviderWarning(`OpenRouter is unavailable: ${hdata.status.reason || 'check your API key and connection'}.`);
+    }
+  } catch(e) {}
+  try {
+    const authRes = await fetch('/api/auth/me');
+    if (authRes.status === 401) return;
+    await readApiResponse(authRes);
+    const res = await fetch('/api/player');
+    const data = await readApiResponse(res);
+    if (data.exists) { player = data.player; showMain(); }
+    else {
+      document.getElementById('boot-auth').classList.remove('active');
+      document.getElementById('boot-step-1').classList.add('active');
+    }
+  } catch (e) {
+    const error = document.getElementById('auth-error');
+    error.textContent = e.message;
+    error.style.display = 'block';
+  }
+}
+
+function toggleAuthMode() {
+  authMode = authMode === 'register' ? 'login' : 'register';
+  const registering = authMode === 'register';
+  document.getElementById('auth-title').textContent = registering ? 'CREATE ACCOUNT' : 'WELCOME BACK';
+  document.getElementById('auth-submit').textContent = registering ? 'CREATE ACCOUNT' : 'LOG IN';
+  document.getElementById('auth-toggle').textContent = registering ? 'I ALREADY HAVE AN ACCOUNT' : 'CREATE A NEW ACCOUNT';
+  document.getElementById('auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function submitAuth() {
+  const error = document.getElementById('auth-error');
+  const submit = document.getElementById('auth-submit');
+  error.style.display = 'none';
+  submit.disabled = true;
+  try {
+    const res = await fetch(`/api/auth/${authMode}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email:document.getElementById('auth-email').value, password:document.getElementById('auth-password').value }) });
+    await readApiResponse(res);
+    const playerRes = await fetch('/api/player');
+    const playerData = await readApiResponse(playerRes);
+    if (playerData.exists) { player = playerData.player; showMain(); }
+    else {
+      document.getElementById('boot-auth').classList.remove('active');
+      document.getElementById('boot-step-1').classList.add('active');
+    }
+  } catch (e) { error.textContent = e.message; error.style.display = 'block'; }
+  finally { submit.disabled = false; }
+}
+
+async function logout() {
+  try {
+    await fetch('/api/auth/logout', { method:'POST' });
+    location.reload();
+  } catch (e) { alert('Could not log out. Check your connection and try again.'); }
+}
+
+function showProviderWarning(msg) {
+  const div = document.createElement("div");
+  div.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0d2040;border:1px solid #ffaa00;color:#ffaa00;font-family:monospace;font-size:0.8rem;padding:14px 20px;border-radius:4px;z-index:9999;max-width:440px;text-align:center;line-height:1.6";
+  div.innerHTML = "u26a0 " + msg + "<br><span style=u0027color:#3d6a8a;font-size:0.7remu0027>This warning will disappear in 10s</span>";
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 10000);
+}
+
+// ── Boot Steps ─────────────────────────────────────────────────────────────
+function bootStep2() {
+  const name = document.getElementById('input-name').value.trim();
+  if (!name) { document.getElementById('input-name').focus(); return; }
+  document.getElementById('boot-step-1').classList.remove('active');
+  document.getElementById('boot-step-2').classList.add('active');
+}
+
+function bootStep1() {
+  document.getElementById('boot-step-2').classList.remove('active');
+  document.getElementById('boot-step-1').classList.add('active');
+}
+
+function selectTrack(el, track) {
+  document.querySelectorAll('.track-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTrack = track;
+  document.getElementById('track-error').style.display = 'none';
+}
+
+async function createPlayer() {
+  const name = document.getElementById('input-name').value.trim();
+  if (!selectedTrack) {
+    document.getElementById('track-error').style.display = 'block';
+    return;
+  }
+  const res = await fetch('/api/player/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, track: selectedTrack })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'Could not create operative.'); return; }
+  player = data.player;
+  showMain();
+}
+
+// ── Main UI ────────────────────────────────────────────────────────────────
+function showMain() {
+  document.getElementById('screen-boot').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+  updateUI();
+  renderLevelMap();
+  restoreCurrentMission();
+}
+
+function restoreCurrentMission() {
+  if (!player?.currentMission) return;
+  const mission = player.currentMission;
+  currentMissionText = mission.content;
+  document.getElementById('mission-empty').style.display = 'none';
+  document.getElementById('mission-display').style.display = 'block';
+  document.getElementById('result-display').style.display = 'none';
+  document.getElementById('mission-content').innerHTML = renderMarkdown(mission.content);
+  const labels = { standard: ['badge-standard', '🎯 STANDARD MISSION'], boss: ['badge-boss', '🧱 BOSS QUEST'], reinforcement: ['badge-reinforcement', '🔁 REINFORCEMENT QUEST'], mastery: ['badge-mastery', '🧠 MASTERY QUEST'], practice: ['badge-standard', '🛠 PRACTICE QUEST'] };
+  const [badgeClass, label] = labels[mission.type] || labels.standard;
+  const badge = document.getElementById('mission-badge');
+  badge.className = `mission-type-badge ${badgeClass}`;
+  badge.textContent = `${label} · LEVEL ${mission.level} / QUEST ${mission.questNumber || 1}`;
+  document.getElementById('mission-card').className = 'mission-card' + (mission.type === 'boss' ? ' boss' : '');
+  if (mission.validationQuiz?.questions) {
+    activeValidationQuiz = mission.validationQuiz.questions;
+    renderValidationQuiz(activeValidationQuiz);
+    document.getElementById('validation-area').style.display = 'block';
+    document.getElementById('mission-actions').style.display = 'none';
+  } else {
+    document.getElementById('mission-actions').style.display = 'flex';
+  }
+}
+
+function updateUI() {
+  if (!player) return;
+  document.getElementById('stat-name').textContent = player.name.toUpperCase();
+  document.getElementById('stat-level').textContent = player.level;
+  document.getElementById('track-switch').value = player.track;
+
+  const xpNeeded = 100;
+  const pct = Math.min(100, (player.xp / xpNeeded) * 100);
+  document.getElementById('stat-xpbar').style.width = pct + '%';
+  document.getElementById('stat-xp').textContent = player.xp + ' XP';
+
+  renderStats();
+  renderLog();
+}
+
+async function changeTrack(track) {
+  const selector = document.getElementById('track-switch');
+  const previousTrack = player.track;
+  selector.disabled = true;
+  try {
+    const response = await fetch('/api/player/switch-track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track })
+    });
+    const data = await readApiResponse(response);
+    player = data.player;
+    currentMissionText = '';
+    activeValidationQuiz = null;
+    document.getElementById('mission-empty').style.display = 'block';
+    document.getElementById('mission-display').style.display = 'none';
+    document.getElementById('validation-area').style.display = 'none';
+    document.getElementById('result-display').style.display = 'none';
+    document.getElementById('mission-loading').style.display = 'none';
+    document.getElementById('validate-loading').style.display = 'none';
+    document.getElementById('mission-actions').style.display = 'flex';
+    document.getElementById('quiz-questions').replaceChildren();
+    document.getElementById('reinforcement-notes').value = '';
+    document.getElementById('chat-messages').innerHTML = '<div class="chat-msg ai"><div class="mentor-name">CYBERQUEST AI</div>Operative. I\'m your mission guide — not your teacher. I\'ll clarify objectives, push you to think, and validate your progress. Research is your responsibility. Begin when ready.</div>';
+    chatHistory = [];
+    showView('mission');
+    updateUI();
+    renderLevelMap();
+    if (player.currentMission) restoreCurrentMission();
+    else document.getElementById('mission-empty').style.display = 'block';
+    if (data.created) alert(`Started a separate Level 1 save for ${track}. Your other tracks' progress is unchanged.`);
+  } catch (e) {
+    selector.value = previousTrack;
+    alert(e.message);
+  } finally {
+    selector.disabled = false;
+  }
+}
+
+function renderLevelMap() {
+  const map = document.getElementById('level-map');
+  map.innerHTML = '';
+  for (let i = 1; i <= Math.min(player.level + 4, 100); i++) {
+    const done = i < player.level;
+    const cur = i === player.level;
+    const div = document.createElement('div');
+    div.className = 'level-pip' + (done ? ' done' : cur ? ' current' : '');
+    const isBoss = i % 10 === 0;
+    div.innerHTML = `<div class="pip-dot"></div><span>LVL ${String(i).padStart(2,'0')}${isBoss ? ' 🧱' : ''}</span>`;
+    map.appendChild(div);
+  }
+}
+
+function renderStats() {
+  const g = document.getElementById('stats-grid');
+  if (!g) return;
+  g.innerHTML = `
+    <div class="stat-card"><div class="stat-number">${player.level}</div><div class="stat-desc">CURRENT LEVEL</div></div>
+    <div class="stat-card"><div class="stat-number">${player.totalXp || 0}</div><div class="stat-desc">TOTAL XP EARNED</div></div>
+    <div class="stat-card"><div class="stat-number">${player.completedMissions.length}</div><div class="stat-desc">MISSIONS DONE</div></div>
+    <div class="stat-card"><div class="stat-number">${player.failedMissions.length}</div><div class="stat-desc">MISSIONS FAILED</div></div>
+  `;
+
+  const cl = document.getElementById('completed-list');
+  if (player.completedMissions.length === 0) {
+    cl.innerHTML = '<p style="color:var(--text3);font-family:var(--font-mono);font-size:0.8rem">No completed missions yet.</p>';
+  } else {
+    cl.innerHTML = player.completedMissions.map(m =>
+      `<span class="tag">✔ ${m}</span>`
+    ).join('');
+  }
+}
+
+function renderLog() {
+  const ll = document.getElementById('log-list');
+  if (!ll) return;
+  const logs = (player.log || []).slice().reverse();
+  if (logs.length === 0) {
+    ll.innerHTML = '<div class="empty-state" style="padding:30px"><p>No events yet.</p></div>';
+    return;
+  }
+  ll.innerHTML = logs.map(l => {
+    const icons = { levelup: '⬆', pass: '✔', fail: '✗', start: '▶' };
+    const icon = icons[l.event] || '•';
+    const date = new Date(l.date).toLocaleString();
+    return `
+      <div class="log-item">
+        <span class="log-icon">${icon}</span>
+        <span class="log-text">${
+          l.event === 'levelup' ? `LEVEL UP → Level ${l.level}` :
+          l.event === 'pass' ? `MISSION PASSED (+${l.xp} XP)` :
+          l.event === 'fail' ? `MISSION FAILED` : l.event
+        }</span>
+        <span class="log-time">${date}</span>
+      </div>`;
+  }).join('');
+}
+
+// ── Views ──────────────────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'progress') renderStats();
+  if (name === 'log') renderLog();
+}
+
+// ── Mission Generation ─────────────────────────────────────────────────────
+async function generateMission(type = 'standard', extra = {}) {
+  activeValidationQuiz = null;
+  showView('mission');
+  document.getElementById('mission-empty').style.display = 'none';
+  document.getElementById('mission-loading').style.display = 'flex';
+  document.getElementById('mission-display').style.display = 'none';
+  document.getElementById('result-display').style.display = 'none';
+  document.getElementById('validation-area').style.display = 'none';
+  document.getElementById('mission-actions').style.display = 'flex';
+
+  const res = await fetch('/api/mission/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, ...extra })
+  });
+
+  const data = await res.json();
+  document.getElementById('mission-loading').style.display = 'none';
+
+  if (data.error) {
+    showError(data.error); return;
+  }
+
+  currentMissionText = data.mission;
+  document.getElementById('quiz-questions').replaceChildren();
+  document.getElementById('quiz-progress').textContent = '0 / 10 ANSWERED';
+  document.getElementById('reinforcement-notes').value = '';
+  document.getElementById('mission-content').innerHTML = renderMarkdown(data.mission);
+  document.getElementById('mission-display').style.display = 'block';
+
+  const badges = {
+    standard: ['badge-standard', '🎯 STANDARD MISSION'],
+    boss: ['badge-boss', '🧱 BOSS QUEST'],
+    reinforcement: ['badge-reinforcement', '🔁 REINFORCEMENT QUEST'],
+    mastery: ['badge-mastery', '🧠 MASTERY QUEST'],
+    practice: ['badge-standard', '🛠 PRACTICE QUEST']
+  };
+  const [cls, label] = badges[data.type] || badges.standard;
+  const badge = document.getElementById('mission-badge');
+  badge.className = 'mission-type-badge ' + cls;
+  badge.textContent = `${label} · LEVEL ${data.level} / QUEST ${data.questNumber}`;
+
+  const card = document.getElementById('mission-card');
+  card.className = 'mission-card' + (data.type === 'boss' ? ' boss' : '');
+
+  renderLevelMap();
+}
+
+async function generateMastery() {
+  await generateMission('mastery');
+  showValidation();
+}
+
+function renderValidationQuiz(questions) {
+  const container = document.getElementById('quiz-questions');
+  container.replaceChildren();
+  for (const question of questions) {
+    const card = document.createElement('section');
+    card.className = 'quiz-question-card';
+    const title = document.createElement('div');
+    title.className = 'quiz-question-title';
+    title.textContent = `${question.number}. ${question.question}`;
+    card.appendChild(title);
+    for (const option of question.options) {
+      const label = document.createElement('label');
+      label.className = 'quiz-option';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = `mission-question-${question.number}`;
+      radio.value = option.letter;
+      radio.addEventListener('change', updateQuizProgress);
+      const text = document.createElement('span');
+      text.textContent = `${option.letter}. ${option.text}`;
+      label.append(radio, text);
+      card.appendChild(label);
+    }
+    container.appendChild(card);
+  }
+  updateQuizProgress();
+}
+
+function collectQuizAnswers() {
+  const answers = {};
+  for (let number = 1; number <= 10; number++) {
+    const selected = document.querySelector(`input[name="mission-question-${number}"]:checked`);
+    if (selected) answers[number] = selected.value;
+  }
+  return answers;
+}
+
+function updateQuizProgress() {
+  const count = Object.keys(collectQuizAnswers()).length;
+  document.getElementById('quiz-progress').textContent = `${count} / 10 ANSWERED`;
+}
+
+async function requestReinforcement() {
+  const selectedAnswers = collectQuizAnswers();
+  const answer = Object.entries(selectedAnswers).map(([number, letter]) => `${number}. ${letter}`).join('\n');
+  const notes = document.getElementById('reinforcement-notes').value.trim();
+  const attempt = [answer, notes && `Learner's stated difficulty: ${notes}`].filter(Boolean).join('\n\n');
+  if (!attempt) {
+    alert('Answer at least one quiz question or describe what you are struggling with.');
+    document.getElementById('reinforcement-notes').focus();
+    return;
+  }
+  const feedback = document.getElementById('result-display').style.display !== 'none'
+    ? (document.getElementById('result-content').innerText || '')
+    : '';
+  await generateMission('reinforcement', { answer: attempt, feedback });
+}
+
+// ── Validation ─────────────────────────────────────────────────────────────
+async function showValidation() {
+  document.getElementById('result-display').style.display = 'none';
+  document.getElementById('validation-area').style.display = 'block';
+  document.getElementById('mission-actions').style.display = 'none';
+  document.getElementById('validation-area').scrollIntoView({ behavior: 'smooth' });
+  if (activeValidationQuiz) return;
+  try {
+    const response = await fetch('/api/mission/quiz', { method:'POST' });
+    const data = await readApiResponse(response);
+    activeValidationQuiz = data.questions;
+    if (player?.currentMission) player.currentMission.validationQuiz = { questions: data.questions };
+    renderValidationQuiz(data.questions);
+  } catch (e) {
+    document.getElementById('validation-area').style.display = 'none';
+    document.getElementById('mission-actions').style.display = 'flex';
+    alert(e.message);
+  }
+}
+
+async function submitMission() {
+  const answers = collectQuizAnswers();
+  if (Object.keys(answers).length !== 10) {
+    alert('Select one answer for each of the 10 questions.');
+    return;
+  }
+
+  document.getElementById('validation-area').style.display = 'none';
+  document.getElementById('validate-loading').style.display = 'flex';
+
+  const res = await fetch('/api/mission/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answers })
+  });
+
+  const data = await res.json();
+  document.getElementById('validate-loading').style.display = 'none';
+
+  if (data.error) { showError(data.error); return; }
+
+  const previousLevel = player.level;
+  player.level = data.level;
+  player.xp = data.xp;
+
+  // Refetch player
+  const pr = await fetch('/api/player');
+  const pd = await pr.json();
+  if (pd.exists) player = pd.player;
+
+  document.getElementById('result-content').innerHTML = renderMarkdown(data.result);
+  document.getElementById('result-display').style.display = 'block';
+
+  const xpEl = document.getElementById('xp-display');
+  const actions = document.querySelector('#result-display .action-bar');
+  if (data.passed) {
+    xpEl.textContent = '+' + data.xpEarned + ' XP';
+    xpEl.className = 'xp-award ' + (data.xpEarned >= 80 ? 'pass' : 'partial');
+    actions.innerHTML = '<button class="btn btn-primary" onclick="generateMission()">▶ NEXT MISSION</button><button class="btn btn-ghost" onclick="generateMastery()">🧠 MASTERY QUIZ</button>';
+  } else {
+    xpEl.textContent = data.score === 50 ? 'PARTIAL — NOT PASSED' : 'MISSION FAILED';
+    xpEl.className = 'xp-award fail';
+    actions.innerHTML = '<button class="btn btn-primary" onclick="showValidation()">↻ RETRY THIS MISSION</button><button class="btn btn-ghost" onclick="requestReinforcement()">🔁 TRY A REINFORCEMENT</button>';
+  }
+
+  if (data.level > previousLevel) showLevelUp(data.level);
+
+  updateUI();
+  renderLevelMap();
+  document.getElementById('result-display').scrollIntoView({ behavior: 'smooth' });
+}
+
+function showLevelUp(level) {
+  const toast = document.createElement('div');
+  toast.className = 'levelup-toast';
+  toast.innerHTML = `<div class="lt-title">LEVEL UP</div><div class="lt-level">${Number(level)}</div>`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 4200);
+}
+
+// ── Chat ───────────────────────────────────────────────────────────────────
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  addChatMsg('user', msg);
+  chatHistory.push({ role: 'user', content: msg });
+
+  // Typing indicator
+  const tid = addChatMsg('ai', '...', true);
+
+  const res = await fetch('/api/mentor/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg, history: chatHistory })
+  });
+  const data = await res.json();
+
+  document.getElementById(tid)?.remove();
+
+  const reply = data.reply || data.error || 'No response.';
+  addChatMsg('ai', reply);
+  chatHistory.push({ role: 'assistant', content: reply });
+  if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+}
+
+function addChatMsg(role, text, typing = false) {
+  const wrap = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  const id = 'msg-' + Date.now();
+  div.id = id;
+  div.className = 'chat-msg ' + role;
+  if (role === 'ai') div.innerHTML = `<div class="mentor-name">CYBERQUEST AI</div>${renderMarkdown(text)}`;
+  else div.textContent = text;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return id;
+}
+
+// ── Reset ──────────────────────────────────────────────────────────────────
+function confirmReset() {
+  if (confirm('RESET ALL PROGRESS? This cannot be undone.')) {
+    fetch('/api/player/reset', { method: 'POST' }).then(() => location.reload());
+  }
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function renderMarkdown(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^[*-] (.+)$/gm, '<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showError(msg) {
+  document.getElementById('mission-empty').style.display = 'block';
+  document.getElementById('mission-empty').innerHTML = `
+    <div class="big-icon">⚠</div>
+    <p>${escapeHtml(msg)}</p>
+    <br><p style="font-size:0.7rem;color:var(--text3)">Check the OpenRouter API key and server connection before retrying.</p>
+    <br><button class="btn btn-primary" onclick="generateMission()">↺ RETRY</button>
+  `;
+}
+
+// ── Start ──────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
